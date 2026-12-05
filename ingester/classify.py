@@ -19,6 +19,7 @@ from . import config
 from .taxonomy import CATEGORY_NAMES, classify_categories, classify_levels, normalize
 
 _gemini_calls = 0
+_gemini_rate_limited = False
 _last_call_ts = 0.0
 _MIN_GAP = 4.5  # seconds between Gemini calls (~13/min, under the ~15 RPM free cap)
 
@@ -36,16 +37,21 @@ def _respect_rate_limit() -> None:
     _last_call_ts = time.monotonic()
 
 
+def gemini_available() -> bool:
+    return (bool(config.GEMINI_API_KEY) and not _gemini_rate_limited
+            and _gemini_calls < config.GEMINI_MAX_CALLS_PER_RUN)
+
+
 def gemini_json(prompt: str):
     """Rate-limited Gemini call returning parsed JSON (dict/list), or None."""
-    global _gemini_calls
-    if not config.GEMINI_API_KEY or _gemini_calls >= config.GEMINI_MAX_CALLS_PER_RUN:
+    global _gemini_calls, _gemini_rate_limited
+    if not gemini_available():
         return None
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
     }
-    for _attempt in range(2):
+    for attempt in range(2):
         _respect_rate_limit()
         try:
             _gemini_calls += 1
@@ -56,6 +62,10 @@ def gemini_json(prompt: str):
                 timeout=config.REQUEST_TIMEOUT,
             )
             if r.status_code == 429:
+                if attempt == 1 or not gemini_available():
+                    _gemini_rate_limited = True
+                    print("   [gemini] 429 persisted; deferring Gemini calls until the next run")
+                    return None
                 print("   [gemini] 429 rate-limited; backing off 30s")
                 time.sleep(30)
                 continue

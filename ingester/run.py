@@ -164,9 +164,12 @@ def main() -> int:
     pending = store.unenriched_fek(conn, config.ENRICH_MAX_PER_RUN)
     print(f"-> enriching {len(pending)} docs (max {config.ENRICH_MAX_PER_RUN}/run)...")
     for rid, title, url in pending:
-        store.bump_enrich_tried(conn, rid)   # count the attempt (stops bad-PDF retries)
+        if not classify.gemini_available():
+            break
         text = pdf.extract_text(url)
         enr = enrich.enrich(title, text) if text else None
+        if enr or classify.gemini_available():
+            store.bump_enrich_tried(conn, rid)
         if enr:
             store.save_enrichment(conn, rid, enr)
     conn.commit()
@@ -187,7 +190,7 @@ def main() -> int:
     conn.close()
 
     print(f"== done: {new} new, {total} total, "
-          f"{enrich.enrich_count()} enriched, {classify.gemini_call_count()} Gemini calls ==")
+          f"{enrich.enrich_count()} enrichment attempts, {classify.gemini_call_count()} Gemini calls ==")
     print(f"   wrote {config.JSON_OUT}")
     if total == 0:
         print("!! HEALTHCHECK FAILED: 0 records — sources may be down; not overwriting good data")
