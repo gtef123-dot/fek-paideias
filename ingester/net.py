@@ -11,12 +11,12 @@ _session = requests.Session()
 _session.headers.update({"User-Agent": config.USER_AGENT})
 
 
-def _retry(method: str, url: str, **kwargs) -> requests.Response:
+def _retry(method: str, url: str, *, timeout=config.REQUEST_TIMEOUT, **kwargs) -> requests.Response:
     last_exc: Exception | None = None
     for attempt in range(config.MAX_RETRIES):
         try:
             resp = _session.request(
-                method, url, timeout=config.REQUEST_TIMEOUT, **kwargs
+                method, url, timeout=timeout, **kwargs
             )
             resp.raise_for_status()
             time.sleep(config.REQUEST_DELAY)

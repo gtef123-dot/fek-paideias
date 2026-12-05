@@ -60,14 +60,15 @@ def _clean(html: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def fetch() -> list[dict]:
+def fetch() -> tuple[list[dict], list[str]]:
+    """Return usable records and the names of feeds with incomplete coverage."""
     records: list[dict] = []
     seen: set[str] = set()
     failed_feeds: list[str] = []
 
     for feed_label, url in config.ENOMOTHESIA_FEEDS:
         try:
-            resp = get(url)
+            resp = get(url, timeout=(5, config.REQUEST_TIMEOUT))
         except Exception as exc:  # noqa: BLE001
             print(f"   [enomothesia] feed failed: {feed_label} ({exc})")
             failed_feeds.append(feed_label)
@@ -75,12 +76,12 @@ def fetch() -> list[dict]:
 
         parsed = feedparser.parse(resp.content)
         print(f"   [enomothesia] {feed_label}: {len(parsed.entries)} items")
-        if not parsed.entries or any(not entry.get("title") or not entry.get("link")
-                                     for entry in parsed.entries):
+        entries = [entry for entry in parsed.entries
+                   if (entry.get("title") or "").strip() and (entry.get("link") or "").strip()]
+        if parsed.bozo or not entries or len(entries) != len(parsed.entries):
             failed_feeds.append(feed_label)
-            continue
 
-        for entry in parsed.entries:
+        for entry in entries:
             title = (entry.get("title") or "").strip()
             link = (entry.get("link") or "").strip()
             fek = _parse_fek(title)
@@ -103,9 +104,7 @@ def fetch() -> list[dict]:
                 "official_url": fek["pdf_url"] if fek else None,
                 "source_url": link,
             })
-    if failed_feeds:
-        raise RuntimeError("e-nomothesia: incomplete RSS coverage (" + ", ".join(failed_feeds) + ")")
-    return records
+    return records, failed_feeds
 
 
 def _entry_date(entry) -> str | None:

@@ -37,10 +37,15 @@ def main() -> int:
     if not canary.get("ok"):
         raise RuntimeError(f"Διαύγεια canary failed (API/schema): {canary}")
     print("-> e-nomothesia (νομοθεσία/ΦΕΚ)")
-    raw = enomothesia.fetch()
+    raw, failed_feeds = enomothesia.fetch()
     enom_n = len(raw)
     raw += dia["records"]
     print(f"-> {len(raw)} fetched ({enom_n} e-nomothesia + {len(dia['records'])} Διαύγεια)")
+    problems = []
+    if failed_feeds:
+        problems.append("Μερική κάλυψη πηγών: μη διαθέσιμα ή ελλιπή RSS του e-nomothesia ("
+                        + ", ".join(failed_feeds) + ")")
+        print(f"!! {problems[0]}")
 
     conn = store.connect()
     known = store.prime(conn)
@@ -176,7 +181,7 @@ def main() -> int:
         "diavgeia_date_to": dia["date_to"],
         "diavgeia_canary": canary,
         "new_this_run": new,
-        "problems": [],
+        "problems": problems,
     }
     total = store.export(conn, health=health)
     conn.close()

@@ -42,10 +42,29 @@ jobs:
           # Προαιρετικό: πρόσθεσε secret GEMINI_API_KEY στο repo για το AI layer.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DIAVGEIA_LOOKBACK_DAYS: ${{ inputs.lookback_days || '3' }}
+          PYTHONUNBUFFERED: "1"
         run: python -m ingester.run
 
       - name: Self-test updated corpus (before publication)
         run: python -m ingester.selftest
+
+      - name: Report source coverage
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          health = json.loads(Path("docs/data/index.json").read_text(encoding="utf-8"))["meta"]["health"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              print("### Source coverage", file=summary)
+              print(f"Diavgeia: {health['diavgeia_date_from']} to {health['diavgeia_date_to']}, "
+                    f"{health['diavgeia_fetched']} acts fetched.", file=summary)
+              print(f"e-nomothesia: {health['e_nomothesia_fetched']} recent RSS records fetched.", file=summary)
+              for problem in health["problems"]:
+                  print(f"::warning::{problem}")
+                  print(f"- {problem}", file=summary)
+          PY
 
       - name: Commit updated data
         run: |
