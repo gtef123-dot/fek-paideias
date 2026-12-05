@@ -63,16 +63,22 @@ def _clean(html: str) -> str:
 def fetch() -> list[dict]:
     records: list[dict] = []
     seen: set[str] = set()
+    failed_feeds: list[str] = []
 
     for feed_label, url in config.ENOMOTHESIA_FEEDS:
         try:
             resp = get(url)
         except Exception as exc:  # noqa: BLE001
             print(f"   [enomothesia] feed failed: {feed_label} ({exc})")
+            failed_feeds.append(feed_label)
             continue
 
         parsed = feedparser.parse(resp.content)
         print(f"   [enomothesia] {feed_label}: {len(parsed.entries)} items")
+        if not parsed.entries or any(not entry.get("title") or not entry.get("link")
+                                     for entry in parsed.entries):
+            failed_feeds.append(feed_label)
+            continue
 
         for entry in parsed.entries:
             title = (entry.get("title") or "").strip()
@@ -97,6 +103,8 @@ def fetch() -> list[dict]:
                 "official_url": fek["pdf_url"] if fek else None,
                 "source_url": link,
             })
+    if failed_feeds:
+        raise RuntimeError("e-nomothesia: incomplete RSS coverage (" + ", ".join(failed_feeds) + ")")
     return records
 
 

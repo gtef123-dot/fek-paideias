@@ -66,26 +66,35 @@ def _fetch_org(org: dict, start, end, seen: set, out: list) -> int:
     q = (f'organizationUid:"{org_id}" AND {_TYPE_CLAUSE} AND '
          f"issueDate:[DT({start}T00:00:00) TO DT({end}T23:59:59)]")
     page, total, added = 0, None, 0
+    org_seen: set[str] = set()
     while True:
         params = {"q": q, "size": config.DIAVGEIA_PAGE_SIZE, "page": page, "sort": "recent"}
         try:
             payload = get(f"{config.DIAVGEIA_BASE}/search/advanced",
                           params=params, headers={"Accept": "application/json"}).json()
+            decisions = payload["decisions"]
+            reported_total = payload["info"]["total"]
+            if not isinstance(decisions, list) or type(reported_total) is not int or reported_total < 0:
+                raise ValueError("unexpected search response")
+            if total is None:
+                total = reported_total
+            expected = min(config.DIAVGEIA_PAGE_SIZE, total - len(org_seen))
+            if len(decisions) != expected:
+                raise ValueError(f"expected {expected} decisions, received {len(decisions)}")
+            for decision in decisions:
+                rec = _record(decision, f"Διαύγεια · {name}")
+                if not rec or rec["ada"] in org_seen:
+                    raise ValueError("missing or repeated ΑΔΑ")
+                org_seen.add(rec["ada"])
+                if rec["ada"] not in seen:
+                    seen.add(rec["ada"])
+                    out.append(rec)
+                    added += 1
         except Exception as exc:  # noqa: BLE001
-            print(f"   [diavgeia] {name} page {page} failed ({exc})")
+            raise RuntimeError(f"Διαύγεια: {name}, page {page}, {start}–{end}: {exc}") from exc
+        if len(org_seen) == total:
             return added
-        decisions = payload.get("decisions", [])
-        if total is None:
-            total = payload.get("info", {}).get("total", 0)
-        for d in decisions:
-            rec = _record(d, f"Διαύγεια · {name}")
-            if rec and rec["ada"] not in seen:
-                seen.add(rec["ada"])
-                out.append(rec)
-                added += 1
         page += 1
-        if not decisions or (total and page * config.DIAVGEIA_PAGE_SIZE >= total):
-            return added
 
 
 def canary() -> dict:
@@ -109,8 +118,10 @@ def canary() -> dict:
 
 
 def fetch(lookback_days: int | None = None) -> dict:
-    """Returns {'records': [...], 'orgs_scanned': n, 'orgs_with_results': n}."""
-    lookback = lookback_days or config.DIAVGEIA_LOOKBACK_DAYS
+    """Fetch the complete configured window or raise on an incomplete scan."""
+    lookback = config.DIAVGEIA_LOOKBACK_DAYS if lookback_days is None else lookback_days
+    if not 1 <= lookback <= 90:
+        raise ValueError("Diavgeia lookback must be between 1 and 90 days")
     end = datetime.now(timezone.utc).date()
     start = end - timedelta(days=lookback)
 
@@ -121,6 +132,7 @@ def fetch(lookback_days: int | None = None) -> dict:
         if _fetch_org(org, start, end, seen, out) > 0:
             with_results += 1
     print(f"   [diavgeia] {len(out)} substantive records from "
-          f"{len(config.DIAVGEIA_ORGS)} orgs ({with_results} with results)")
+          f"{len(config.DIAVGEIA_ORGS)} orgs ({with_results} with results), {start}–{end}")
     return {"records": out, "orgs_scanned": len(config.DIAVGEIA_ORGS),
-            "orgs_with_results": with_results}
+            "orgs_with_results": with_results, "date_from": start.isoformat(),
+            "date_to": end.isoformat()}

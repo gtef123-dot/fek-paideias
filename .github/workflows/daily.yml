@@ -5,7 +5,13 @@ on:
     # 05:00 UTC ≈ 08:00 ώρα Ελλάδας. (Το GitHub cron είναι best-effort — μπορεί
     # να καθυστερήσει λίγα λεπτά.)
     - cron: "0 5 * * *"
-  workflow_dispatch: {}   # χειροκίνητη εκτέλεση από την καρτέλα Actions
+  workflow_dispatch:
+    inputs:
+      lookback_days:
+        description: "Diavgeia lookback days (1-90; default 3)"
+        required: true
+        default: "3"
+        type: string
 
 permissions:
   contents: write          # για να κάνει commit το ενημερωμένο records.json
@@ -35,7 +41,11 @@ jobs:
         env:
           # Προαιρετικό: πρόσθεσε secret GEMINI_API_KEY στο repo για το AI layer.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DIAVGEIA_LOOKBACK_DAYS: ${{ inputs.lookback_days || '3' }}
         run: python -m ingester.run
+
+      - name: Self-test updated corpus (before publication)
+        run: python -m ingester.selftest
 
       - name: Commit updated data
         run: |

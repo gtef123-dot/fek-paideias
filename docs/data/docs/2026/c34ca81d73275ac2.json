@@ -1,0 +1,34 @@
+{
+ "id": "fek:ΦΕΚ 7175/Β/1-12-2026",
+ "source": "catalog",
+ "source_label": "Εθνικό Τυπογραφείο",
+ "title": "Τροποποίηση άδειας ιδιωτικού νηπιαγωγείου (161447/Ν1)",
+ "summary": "",
+ "doc_type": "Υπουργική Απόφαση",
+ "fek_label": "ΦΕΚ 7175/Β/1-12-2026",
+ "date": "2026-12-01",
+ "ada": null,
+ "categories": [
+  "Νηπιαγωγείο / Ολοήμερο"
+ ],
+ "levels": [
+  "Πρωτοβάθμια"
+ ],
+ "classified_by": "rules",
+ "official_url": "https://api.et.gr/apiFEK/2/2026/7175/pdf",
+ "source_url": "https://api.et.gr/apiFEK/2/2026/7175/html",
+ "added_at": "2026-12-05",
+ "summary_ai": null,
+ "keywords": [],
+ "articles": [],
+ "excerpts": [],
+ "enriched": false,
+ "status": null,
+ "enrich_tried": 0,
+ "affected_by": [],
+ "authority_level": "primary_law",
+ "verification_status": "verified",
+ "legal_disclaimer_required": false,
+ "doc_id": "c34ca81d73275ac2",
+ "year": "2026"
+}

@@ -49,7 +49,9 @@ DIAVGEIA_BASE = "https://diavgeia.gov.gr/opendata"
 # Υπουργείο Παιδείας, Θρησκευμάτων και Αθλητισμού
 MINEDU_ORG_UID = "100081880"
 # How many days back to scan each run (covers publish lag; dedup handles overlap)
-DIAVGEIA_LOOKBACK_DAYS = 3
+DIAVGEIA_LOOKBACK_DAYS = int(os.environ.get("DIAVGEIA_LOOKBACK_DAYS", "3"))
+if not 1 <= DIAVGEIA_LOOKBACK_DAYS <= 90:
+    raise ValueError("DIAVGEIA_LOOKBACK_DAYS must be between 1 and 90")
 DIAVGEIA_PAGE_SIZE = 200
 
 

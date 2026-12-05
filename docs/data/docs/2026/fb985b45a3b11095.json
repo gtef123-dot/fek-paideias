@@ -1,0 +1,34 @@
+{
+ "id": "fek:ΦΕΚ 7232/Β/3-12-2026",
+ "source": "catalog",
+ "source_label": "Εθνικό Τυπογραφείο",
+ "title": "Έγκριση τέταρτης αναθεώρησης του προϋπολογισμού 2026 του Ινστιτούτου Εκπαιδευτικής Πολιτικής (161392/Β2)",
+ "summary": "",
+ "doc_type": "Υπουργική Απόφαση",
+ "fek_label": "ΦΕΚ 7232/Β/3-12-2026",
+ "date": "2026-12-03",
+ "ada": null,
+ "categories": [
+  "Γενικά Εκπαιδευτικά"
+ ],
+ "levels": [
+  "Όλες / Γενικό"
+ ],
+ "classified_by": "fallback",
+ "official_url": "https://api.et.gr/apiFEK/2/2026/7232/pdf",
+ "source_url": "https://api.et.gr/apiFEK/2/2026/7232/html",
+ "added_at": "2026-12-05",
+ "summary_ai": null,
+ "keywords": [],
+ "articles": [],
+ "excerpts": [],
+ "enriched": false,
+ "status": null,
+ "enrich_tried": 0,
+ "affected_by": [],
+ "authority_level": "primary_law",
+ "verification_status": "verified",
+ "legal_disclaimer_required": false,
+ "doc_id": "fb985b45a3b11095",
+ "year": "2026"
+}

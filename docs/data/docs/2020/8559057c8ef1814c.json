@@ -50,6 +50,21 @@
    "label": "ΑΔΑ ΨΡ9846ΝΚΠΔ-20Δ",
    "url": "https://diavgeia.gov.gr/doc/ΨΡ9846ΝΚΠΔ-20Δ",
    "date": "2026-09-16"
+  },
+  {
+   "label": "ΦΕΚ 6792/Β/12-11-2026",
+   "url": "https://api.et.gr/apiFEK/2/2026/6792/pdf",
+   "date": "2026-11-12"
+  },
+  {
+   "label": "ΑΔΑ 68ΗΥ46ΝΚΠΔ-ΖΒΜ",
+   "url": "https://diavgeia.gov.gr/doc/68ΗΥ46ΝΚΠΔ-ΖΒΜ",
+   "date": "2026-11-17"
+  },
+  {
+   "label": "ΑΔΑ Ψ8ΛΠ46ΝΚΠΔ-ΦΘΖ",
+   "url": "https://diavgeia.gov.gr/doc/Ψ8ΛΠ46ΝΚΠΔ-ΦΘΖ",
+   "date": "2026-11-13"
   }
  ],
  "authority_level": "primary_law",

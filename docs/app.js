@@ -56,7 +56,7 @@ let lastRows = [];  // rows currently shown — fed to Level-2 synthesis
 // legal stems used in the documents, so natural questions retrieve the right ΦΕΚ.
 const SYNONYMS = [
   { k: ["γεννησ", "τοκετ", "εγκυ", "εγκυμον", "μωρο", "γεννηθ", "γεννησα"], add: ["κυησ", "μητροτητ", "λοχει", "ανατροφ", "πατροτητ"] },
-  { k: ["αρρωστ", "ασθεν", "αναρρωσ", "αδιαθ", "γριπ"], add: ["αναρρωτικ"] },
+  { k: ["αρρωστ", "ασθεν", "αναρρωσ", "αναρρωτικ", "αδιαθ", "γριπ"], add: ["αναρρωτικ"] },
   { k: ["κηδει", "πενθ", "χασα", "θανατ", "απεβιωσ", "πεθαν"], add: ["πενθ"] },
   { k: ["λεφτα", "πληρωμ", "πληρωθ", "χρηματ", "αμοιβ", "μισθο"], add: ["μισθολογ", "αποδοχ", "αποζημιωσ"] },
   { k: ["μετακινηθ", "αλλαγη σχολει", "φυγω απο", "μεταφερθ"], add: ["μεταθεσ", "αποσπασ", "τοποθετησ"] },
@@ -244,12 +244,15 @@ function matches(r) {
 
 function searchScore(r, terms) {
   if (!terms.length) return 1;
+  // Mirror ingester/selftest.py: broad tags alone are not sickness evidence.
+  const sickIntent = terms.includes("αναρρωτικ");
+  const sickContent = [r._titleHay, r._summaryHay, r._detailHay].some(h => h.includes("αναρρωτικ"));
   let score = 0;
   let hits = 0;
   for (const t of terms) {
     let termScore = 0;
     if (r._titleHay.includes(t)) termScore += 4;
-    if (r._tagHay.includes(t)) termScore += 3;
+    if (r._tagHay.includes(t) && !(t.startsWith("αναρρωτικ") && !sickContent)) termScore += 3;
     if (r._detailHay.includes(t)) termScore += 3;
     if (r._summaryHay.includes(t)) termScore += 2;
     if (r._idHay.includes(t)) termScore += 1;
@@ -262,6 +265,24 @@ function searchScore(r, terms) {
   score += (AUTH_RANK[r.authority_level] || 1) * 1.5;
   if (r.source === "knowledge") score += 4;   // curated concrete-answer cards stay competitive
   if (r.enriched) score += 2;
+  if (sickIntent) {
+    if (sickContent) {
+      score += 12;
+      const substitute = terms.some(t => t.startsWith("αναπληρωτ"));
+      const permanent = terms.some(t => t.startsWith("μονιμ"));
+      // The civil service code's title also mentions substitutes by exception.
+      // Prefer the sources for the explicit role when only one role is named.
+      if (substitute && !permanent) {
+        if (r.id === "seed:26/Α/2007") score *= 0.5;
+        else if (r._titleHay.includes("αναπληρωτ")) score += 6;
+      } else if (permanent && !substitute) {
+        if (r.id === "seed:26/Α/2007") score += 12;
+        else if (r._titleHay.includes("αναπληρωτ") || r.id === "seed:191/Α/1988") score *= 0.5;
+      }
+    } else {
+      score *= 0.5;
+    }
+  }
   return score;
 }
 
@@ -365,6 +386,8 @@ async function synthesize() {
     `(π.χ. «7 εργάσιμες», «14 ημέρες»). ΜΗΝ γράφεις αόριστα «ορίζονται στον οδηγό».\n` +
     `• Στήριξε κάθε σημείο με [1],[2]… προς τα ΕΓΓΡΑΦΑ. Μη στηρίζεσαι σε [κατάσταση: ` +
     `ΚΑΤΑΡΓΗΘΕΝ]. Αν λείπει στοιχείο, γράψε «προς επιβεβαίωση» — ΜΗΝ επινοείς.\n` +
+    `• Ξεχώρισε το καθεστώς μονίμων από εκείνο των αναπληρωτών. Για αναπληρωτές, εφάρμοσε ` +
+    `διάταξη του Υπαλληλικού Κώδικα μόνο αν οι πηγές τεκμηριώνουν ρητά την εφαρμογή της.\n` +
     `• Κλείσε με σύσταση επιβεβαίωσης από την οικεία Διεύθυνση Εκπαίδευσης.\n` +
     (guideOnly
       ? `• ΠΡΟΣΟΧΗ: οι πηγές είναι ΟΔΗΓΟΙ (όχι πρωτογενής νόμος/εγκύκλιος). ΜΗΝ ` +

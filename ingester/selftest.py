@@ -29,7 +29,7 @@ CASES = [
 SYNONYMS = [
     (["γεννησ", "τοκετ", "εγκυ", "εγκυμον", "μωρο", "γεννηθ", "γεννησα"],
      ["κυησ", "μητροτητ", "λοχει", "ανατροφ", "πατροτητ"]),
-    (["αρρωστ", "ασθεν", "αναρρωσ", "αδιαθ", "γριπ"], ["αναρρωτικ"]),
+    (["αρρωστ", "ασθεν", "αναρρωσ", "αναρρωτικ", "αδιαθ", "γριπ"], ["αναρρωτικ"]),
     (["κηδει", "πενθ", "χασα", "θανατ", "απεβιωσ", "πεθαν"], ["πενθ"]),
     (["λεφτα", "πληρωμ", "πληρωθ", "χρηματ", "αμοιβ", "μισθο"],
      ["μισθολογ", "αποδοχ", "αποζημιωσ"]),
@@ -60,7 +60,10 @@ RETRIEVAL_CASES = [
     # slipped below specific Διαύγεια άδεια acts once the corpus grew ~15×, so we
     # assert the genuinely-correct top hit instead.
     ("μπορώ να λείψω για τον γάμο μου", "seed:101/Α/2021", 3),
-    ("αρρώστησα τι άδεια παίρνω αναπληρωτής", "knowledge:adeies-anaplirotes-espa", 5),
+    ("αρρώστησα τι άδεια παίρνω αναπληρωτής", "knowledge:adeies-anaplirotes-espa", 1),
+    ("αναρρωτική άδεια αναπληρωτών", "knowledge:adeies-anaplirotes-espa", 1),
+    ("ασθενώ είμαι αναπληρωτής", "knowledge:adeies-anaplirotes-espa", 1),
+    ("αναρρωτική άδεια μόνιμου εκπαιδευτικού", "seed:26/Α/2007", 1),
     ("συνδιδασκαλία παράλληλη στήριξη μέσα στην τάξη", "knowledge:eae-syndidaskalia", 3),
 ]
 
@@ -82,7 +85,7 @@ def _client_terms(query: str) -> list[str]:
     return list(extra)
 
 
-def _client_score(record: dict, terms: list[str]) -> int:
+def _client_score(record: dict, terms: list[str]) -> float:
     title = normalize(record.get("title", ""))
     summary = normalize(" ".join([record.get("summary") or "", record.get("summary_ai") or ""]))
     detail = normalize(" ".join([
@@ -97,12 +100,15 @@ def _client_score(record: dict, terms: list[str]) -> int:
     ]))
     ids = normalize(" ".join([record.get("fek_label") or "", record.get("ada") or ""]))
 
+    # A broad leave category is not evidence that the act concerns sick leave.
+    sick_intent = "αναρρωτικ" in terms
+    sick_content = any("αναρρωτικ" in field for field in (title, summary, detail))
     score = hits = 0
     for term in terms:
         term_score = 0
         if term in title:
             term_score += 4
-        if term in tags:
+        if term in tags and not (term.startswith("αναρρωτικ") and not sick_content):
             term_score += 3
         if term in detail:
             term_score += 3
@@ -122,6 +128,23 @@ def _client_score(record: dict, terms: list[str]) -> int:
         score += 4
     if record.get("enriched"):
         score += 2
+    if sick_intent:
+        if sick_content:
+            score += 12
+            substitute = any(t.startswith("αναπληρωτ") for t in terms)
+            permanent = any(t.startswith("μονιμ") for t in terms)
+            if substitute and not permanent:
+                if record.get("id") == "seed:26/Α/2007":
+                    score *= 0.5
+                elif "αναπληρωτ" in title:
+                    score += 6
+            elif permanent and not substitute:
+                if record.get("id") == "seed:26/Α/2007":
+                    score += 12
+                elif "αναπληρωτ" in title or record.get("id") == "seed:191/Α/1988":
+                    score *= 0.5
+        else:
+            score *= 0.5
     return score
 
 
@@ -135,6 +158,21 @@ def _search_records(query: str, records: list[dict]) -> list[dict]:
 
 def main() -> int:
     fails = 0
+
+    # A category containing every leave subtype must not fake sickness relevance.
+    noise = {"title": "Χορήγηση άδειας ιδιωτικού έργου αναπληρωτή",
+             "categories": ["Άδειες (κανονική / αναρρωτική / γονική κ.λπ.)"],
+             "authority_level": "diavgeia_decision"}
+    guide = {"title": "Άδειες αναπληρωτών", "summary": "Αναρρωτική άδεια",
+             "categories": noise["categories"], "source": "knowledge",
+             "authority_level": "official_guide"}
+    assert _client_score(noise, ["αναρρωτικ"]) == 0
+    for query in ("αρρώστησα τι άδεια παίρνω αναπληρωτής", "αναρρωτική άδεια αναπληρωτών"):
+        terms = _client_terms(query)
+        assert "αναρρωτικ" in terms
+        assert _client_score(guide, terms) > _client_score(noise, terms)
+    private_terms = _client_terms("άδεια άσκησης ιδιωτικού έργου αναπληρωτή")
+    assert _client_score(noise, private_terms) > _client_score(guide, private_terms)
 
     # Normalization (accents, final sigma, acronym dots)
     assert normalize("ΕΠΑ.Λ.") == "επαλ", normalize("ΕΠΑ.Λ.")

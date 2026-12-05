@@ -1,0 +1,36 @@
+{
+ "id": "fek:ΦΕΚ 6914/Β/16-11-2026",
+ "source": "catalog",
+ "source_label": "Εθνικό Τυπογραφείο",
+ "title": "Ίδρυση Τμημάτων Ένταξης σε δημόσια σχολεία (153248/Δ3)",
+ "summary": "Αφορά δημόσιες σχολικές μονάδες πρωτοβάθμιας και δευτεροβάθμιας εκπαίδευσης.",
+ "doc_type": "ΚΥΑ",
+ "fek_label": "ΦΕΚ 6914/Β/16-11-2026",
+ "date": "2026-11-16",
+ "ada": null,
+ "categories": [
+  "Ειδική Αγωγή & Εκπαίδευση (ΕΑΕ)",
+  "Οργάνωση & Διοίκηση Σχολείων"
+ ],
+ "levels": [
+  "Πρωτοβάθμια",
+  "Δευτεροβάθμια"
+ ],
+ "classified_by": "rules",
+ "official_url": "https://api.et.gr/apiFEK/2/2026/6914/pdf",
+ "source_url": "https://api.et.gr/apiFEK/2/2026/6914/html",
+ "added_at": "2026-12-05",
+ "summary_ai": null,
+ "keywords": [],
+ "articles": [],
+ "excerpts": [],
+ "enriched": false,
+ "status": null,
+ "enrich_tried": 0,
+ "affected_by": [],
+ "authority_level": "primary_law",
+ "verification_status": "verified",
+ "legal_disclaimer_required": false,
+ "doc_id": "34b1e47827ca9d62",
+ "year": "2026"
+}

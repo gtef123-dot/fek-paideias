@@ -1,0 +1,35 @@
+{
+ "id": "fek:ΦΕΚ 6768/Β/11-11-2026",
+ "source": "catalog",
+ "source_label": "Εθνικό Τυπογραφείο",
+ "title": "Μεταβίβαση άδειας ιδιωτικού νηπιαγωγείου (149232/Ν1)",
+ "summary": "Μεταβίβαση άδειας ιδιωτικού σχολείου πρωτοβάθμιας εκπαίδευσης.",
+ "doc_type": "Υπουργική Απόφαση",
+ "fek_label": "ΦΕΚ 6768/Β/11-11-2026",
+ "date": "2026-11-11",
+ "ada": null,
+ "categories": [
+  "Νηπιαγωγείο / Ολοήμερο",
+  "Ιδιωτική Εκπαίδευση"
+ ],
+ "levels": [
+  "Πρωτοβάθμια"
+ ],
+ "classified_by": "rules",
+ "official_url": "https://api.et.gr/apiFEK/2/2026/6768/pdf",
+ "source_url": "https://api.et.gr/apiFEK/2/2026/6768/html",
+ "added_at": "2026-12-05",
+ "summary_ai": null,
+ "keywords": [],
+ "articles": [],
+ "excerpts": [],
+ "enriched": false,
+ "status": null,
+ "enrich_tried": 0,
+ "affected_by": [],
+ "authority_level": "primary_law",
+ "verification_status": "verified",
+ "legal_disclaimer_required": false,
+ "doc_id": "942d14795543e89b",
+ "year": "2026"
+}

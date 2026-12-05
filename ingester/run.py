@@ -31,20 +31,23 @@ from .taxonomy import FALLBACK_CATEGORY
 def main() -> int:
     print("== ΦΕΚ Παιδείας · daily ingest ==")
 
+    print("-> Διαύγεια (δομημένο OpenData: ΚΑΝΟΝΙΣΤΙΚΕΣ/εγκύκλιοι/νόμοι ανά φορέα)")
+    dia = diavgeia.fetch()
+    canary = diavgeia.canary()
+    if not canary.get("ok"):
+        raise RuntimeError(f"Διαύγεια canary failed (API/schema): {canary}")
+    print("-> e-nomothesia (νομοθεσία/ΦΕΚ)")
+    raw = enomothesia.fetch()
+    enom_n = len(raw)
+    raw += dia["records"]
+    print(f"-> {len(raw)} fetched ({enom_n} e-nomothesia + {len(dia['records'])} Διαύγεια)")
+
     conn = store.connect()
     known = store.prime(conn)
     print(f"-> {len(known)} records already in memory (sharded index + per-doc)")
     pruned = store.prune_legacy_diavgeia(conn)
     if pruned:
         print(f"-> pruned {pruned} legacy Διαύγεια noise records (non-substantive types)")
-
-    print("-> e-nomothesia (νομοθεσία/ΦΕΚ)")
-    raw = enomothesia.fetch()
-    enom_n = len(raw)
-    print("-> Διαύγεια (δομημένο OpenData: ΚΑΝΟΝΙΣΤΙΚΕΣ/εγκύκλιοι/νόμοι ανά φορέα)")
-    dia = diavgeia.fetch()
-    raw += dia["records"]
-    print(f"-> {len(raw)} fetched ({enom_n} e-nomothesia + {len(dia['records'])} Διαύγεια)")
 
     # ── Classify brand-new records only (skip everything already processed) ──
     # Διαύγεια is now pre-filtered to substantive decision types at the source,
@@ -163,39 +166,26 @@ def main() -> int:
             store.save_enrichment(conn, rid, enr)
     conn.commit()
 
-    # ── Per-source health + shape canary (#4: catch silent partial failures) ──
-    # e-nomothesia RSS ALWAYS returns ~40 items (4 feeds × 10, not date-filtered);
-    # 0 means the source/parse broke (WAF/schema), not "no news". That's a shape
-    # failure we must surface — the DB is full from persistence, so count alone lies.
-    canary = diavgeia.canary()  # broad, no-org query: distinguishes "API broke" from "quiet window"
-    problems = []
-    if enom_n == 0:
-        problems.append("e-nomothesia: 0 items — πιθανό WAF/αλλαγή schema")
-    if not canary.get("ok"):
-        problems.append(f"Διαύγεια canary απέτυχε (API/schema): {canary}")
     health = {
         "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "e_nomothesia_fetched": enom_n,
         "diavgeia_orgs_scanned": dia["orgs_scanned"],
         "diavgeia_orgs_with_results": dia["orgs_with_results"],
         "diavgeia_fetched": len(dia["records"]),
+        "diavgeia_date_from": dia["date_from"],
+        "diavgeia_date_to": dia["date_to"],
         "diavgeia_canary": canary,
         "new_this_run": new,
-        "problems": problems,
+        "problems": [],
     }
     total = store.export(conn, health=health)
     conn.close()
 
     print(f"== done: {new} new, {total} total, "
           f"{enrich.enrich_count()} enriched, {classify.gemini_call_count()} Gemini calls ==")
-    for p in problems:
-        print(f"!! ΠΡΟΣΟΧΗ — {p}")
     print(f"   wrote {config.JSON_OUT}")
     if total == 0:
         print("!! HEALTHCHECK FAILED: 0 records — sources may be down; not overwriting good data")
-        return 1
-    if enom_n == 0:  # the reliable shape canary
-        print("!! HEALTHCHECK FAILED: e-nomothesia parse returned nothing (shape changed?)")
         return 1
     return 0
 
